@@ -56,38 +56,44 @@ gsap.utils.toArray(".reveal:not(.hero .reveal)").forEach((el) => {
 
 ScrollTrigger.matchMedia({
   "(min-width: 1101px)": function () {
-    const track = document.querySelector(".horizontal-track");
-    const panels = gsap.utils.toArray(".panel");
-    const distance = () => track.scrollWidth - window.innerWidth;
+    gsap.utils.toArray(".horizontal-section").forEach((section) => {
+      const track = section.querySelector(".horizontal-track");
+      if (!track) return;
+      const panels = gsap.utils.toArray(section.querySelectorAll(".panel"));
+      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
+      const reverse = section.classList.contains("horizontal-reverse");
 
-    gsap.to(track, {
-      x: () => -distance(),
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".horizontal-section",
-        start: "top top",
-        end: () => `+=${distance()}`,
-        scrub: 1,
-        pin: true,
-        anticipatePin: 1,
-        invalidateOnRefresh: true
-      }
-    });
+      if (reverse) gsap.set(track, { x: () => -distance() });
 
-    panels.forEach((panel) => {
-      const image = panel.querySelector("img");
-      if (!image) return;
-      gsap.fromTo(image, { scale: 1.18, xPercent: -8 }, {
-        scale: 1,
-        xPercent: 8,
+      const horizontalTween = gsap.to(track, {
+        x: () => reverse ? 0 : -distance(),
         ease: "none",
         scrollTrigger: {
-          trigger: panel,
-          containerAnimation: ScrollTrigger.getAll().find(st => st.trigger && st.trigger.classList && st.trigger.classList.contains("horizontal-section"))?.animation,
-          start: "left right",
-          end: "right left",
-          scrub: true
+          trigger: section,
+          start: "top top",
+          end: () => `+=${distance()}`,
+          scrub: 1,
+          pin: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true
         }
+      });
+
+      panels.forEach((panel) => {
+        const image = panel.querySelector("img");
+        if (!image) return;
+        gsap.fromTo(image, { scale: 1.18, xPercent: reverse ? 8 : -8 }, {
+          scale: 1,
+          xPercent: reverse ? -8 : 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: panel,
+            containerAnimation: horizontalTween,
+            start: "left right",
+            end: "right left",
+            scrub: true
+          }
+        });
       });
     });
   }
